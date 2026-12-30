@@ -1,0 +1,19 @@
+{
+  "hosts": 4,
+  "physical_cores": 16,
+  "ram_gb": 32,
+  "cpu_overcommit": 1.5,
+  "default_policy": "best-fit",
+  "vcpu_hour_inr": 3,
+  "ram_gb_hour_inr": 0.5,
+  "host_idle_watts": 90,
+  "host_peak_watts": 200,
+  "snapshot_interval_seconds": 60,
+  "autoscale_cooldown_seconds": 300,
+  "images": [
+    {"id": "ubuntu", "name": "Ubuntu 24.04 LTS", "family": "Linux"},
+    {"id": "debian", "name": "Debian 12", "family": "Linux"},
+    {"id": "fedora", "name": "Fedora 41", "family": "Linux"},
+    {"id": "rocky", "name": "Rocky Linux 9", "family": "Linux"}
+  ]
+}
