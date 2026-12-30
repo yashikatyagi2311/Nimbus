@@ -14,11 +14,12 @@ import engine as e
 from database import Database
 
 ROOT = Path(__file__).resolve().parent
-PROD = os.environ.get("APP_ENV") == "production"
+PROD = os.environ.get("APP_ENV") == "production" or bool(os.environ.get("VERCEL"))
 SECRET = os.environ.get("SESSION_SECRET", "" if PROD else "local-development-only-change-before-deployment")
-if len(SECRET) < 32:
+READY = not PROD or (len(SECRET) >= 32 and bool(os.environ.get("DATABASE_URL")) and bool(os.environ.get("ADMIN_PASSWORD")))
+if READY and len(SECRET) < 32:
     raise RuntimeError("Set SESSION_SECRET to at least 32 characters")
-DB = Database()
+DB = Database() if READY else None
 
 def initialize():
     demo = os.environ.get("DEMO_MODE", "false" if PROD else "true").lower() == "true"
@@ -26,7 +27,8 @@ def initialize():
     tenant_pw = os.environ.get("TENANT_PASSWORD", None if PROD else "NimbusTenant!26")
     e.initialize(DB, demo, admin_pw, tenant_pw)
 
-initialize()
+if READY:
+    initialize()
 
 def encode(raw):
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
@@ -224,6 +226,10 @@ def route(env):
         raise e.Problem("Endpoint not found", 404)
 
 def app(env, start_response):
+    if not READY:
+        body = json.dumps({"status": "setup_required", "message": "Configure DATABASE_URL, SESSION_SECRET and ADMIN_PASSWORD in the hosting environment."}).encode()
+        start_response("503 Service Unavailable", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
+        return [body]
     path = env.get("PATH_INFO", "/")
     origin = env.get("HTTP_ORIGIN", "")
     allowed = {s.strip().rstrip("/") for s in os.environ.get("FRONTEND_ORIGINS", "").split(",") if s.strip()}
